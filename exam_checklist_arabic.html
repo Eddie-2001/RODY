@@ -1,0 +1,194 @@
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap');
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body, .app { font-family: 'Tajawal', sans-serif; direction: rtl; }
+  .app { padding: 2rem 1.5rem; min-height: 100vh; }
+  .header { text-align: center; margin-bottom: 2rem; }
+  .header h1 { font-size: 26px; font-weight: 700; color: var(--color-text-primary); margin-bottom: 4px; }
+  .header p { font-size: 14px; color: var(--color-text-secondary); }
+  .hearts { font-size: 20px; letter-spacing: 4px; margin-bottom: 8px; }
+  .exam-card {
+    background: var(--color-background-primary);
+    border: 0.5px solid var(--color-border-tertiary);
+    border-radius: var(--border-radius-lg);
+    padding: 1.1rem 1.25rem;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    cursor: pointer;
+    transition: box-shadow 0.2s, border-color 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .exam-card:hover { border-color: var(--color-border-secondary); }
+  .exam-card.done { background: #fdf0f5; border-color: #f4b8d0; }
+  .exam-card.done .subject { text-decoration: line-through; color: var(--color-text-secondary); }
+  .checkbox {
+    width: 26px; height: 26px; border-radius: 50%;
+    border: 2px solid #d4537e;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    transition: background 0.2s, border-color 0.2s;
+    background: transparent;
+  }
+  .exam-card.done .checkbox { background: #d4537e; border-color: #d4537e; }
+  .checkbox-icon { color: white; font-size: 14px; display: none; }
+  .exam-card.done .checkbox-icon { display: block; }
+  .info { flex: 1; }
+  .subject { font-size: 16px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 2px; }
+  .date-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 12px; color: #993556;
+    background: #fbeaf0; padding: 2px 10px;
+    border-radius: 20px;
+  }
+  .confetti-burst { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+  .motivation-popup {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: linear-gradient(135deg, #fdf0f5 0%, #fbeaf0 100%);
+    border-top: 2px solid #f4b8d0;
+    padding: 1.4rem 1.5rem 1.5rem;
+    transform: translateY(100%);
+    transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    z-index: 100;
+    border-radius: 20px 20px 0 0;
+    text-align: center;
+    box-shadow: 0 -4px 30px rgba(212,83,126,0.1);
+  }
+  .motivation-popup.show { transform: translateY(0); }
+  .popup-emoji { font-size: 36px; margin-bottom: 8px; }
+  .popup-msg { font-size: 17px; font-weight: 500; color: #72243e; line-height: 1.6; margin-bottom: 12px; }
+  .popup-sub { font-size: 13px; color: #993556; margin-bottom: 14px; }
+  .close-btn {
+    background: #d4537e; color: white; border: none;
+    padding: 8px 24px; border-radius: 20px;
+    font-family: 'Tajawal', sans-serif;
+    font-size: 14px; font-weight: 500; cursor: pointer;
+  }
+  .progress-section { margin-bottom: 1.5rem; }
+  .progress-label { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 13px; color: var(--color-text-secondary); }
+  .progress-bar-bg { background: #fbeaf0; border-radius: 10px; height: 8px; overflow: hidden; }
+  .progress-bar-fill { height: 100%; background: linear-gradient(90deg, #d4537e, #ed93b1); border-radius: 10px; transition: width 0.5s ease; }
+  .done-banner {
+    background: #fbeaf0; border: 1.5px solid #f4b8d0;
+    border-radius: var(--border-radius-lg); padding: 1.2rem;
+    text-align: center; margin-top: 1rem; display: none;
+  }
+  .done-banner.show { display: block; }
+  .done-banner-emoji { font-size: 30px; margin-bottom: 6px; }
+  .done-banner-msg { font-size: 15px; font-weight: 500; color: #72243e; }
+</style>
+
+<div class="app" dir="rtl">
+  <div class="header">
+    <div class="hearts">🌸 💕 🌸</div>
+    <h1>جدول امتحاناتي</h1>
+    <p>اضغطي على المادة لما تخلصي منها ✨</p>
+  </div>
+
+  <div class="progress-section">
+    <div class="progress-label">
+      <span>التقدم</span>
+      <span id="progress-text">0 / 3</span>
+    </div>
+    <div class="progress-bar-bg">
+      <div class="progress-bar-fill" id="progress-bar" style="width: 0%"></div>
+    </div>
+  </div>
+
+  <div id="exam-list"></div>
+
+  <div class="done-banner" id="done-banner">
+    <div class="done-banner-emoji">🎉🌺🎊</div>
+    <div class="done-banner-msg">خلصتي كل الامتحانات! فخور بيكي جداً 💕</div>
+  </div>
+</div>
+
+<div class="motivation-popup" id="popup">
+  <div class="popup-emoji" id="popup-emoji">🌸</div>
+  <div class="popup-msg" id="popup-msg"></div>
+  <div class="popup-sub" id="popup-sub"></div>
+  <button class="close-btn" onclick="closePopup()">يلا نكمل 💪</button>
+</div>
+
+<script>
+const exams = [
+  { subject: "التصوير والدهون", subjectEn: "PHOTO & LIPIDS", date: "14 يونيو", dateNum: "14/6" },
+  { subject: "الكيمياء غير العضوية", subjectEn: "INORGANIC", date: "18 يونيو", dateNum: "18/6" },
+  { subject: "علم الجراثيم الطبية", subjectEn: "MEDICAL BACTERIOLOGY", date: "21 يونيو", dateNum: "21/6" }
+];
+
+const motivations = [
+  { emoji: "🌸", msg: "برافو عليكي يا قمر! خطوة صغيرة بتقربك أكتر للنجاح 💕", sub: "إنتي أقوى مما تتخيلي!" },
+  { emoji: "✨", msg: "كل مادة بتخلصيها دليل على قد إيه إنتي مجتهدة ومميزة 🌟", sub: "فخور بيكي جداً حبيبتي" },
+  { emoji: "🦋", msg: "الصعب اللي بتعدي بيه دلوقتي هيبقى قصة نجاح تحكيها بعدين 💫", sub: "ماشية بخطوات ثابتة وجميلة!" },
+  { emoji: "🌺", msg: "مادة تانية بتتشطب! إيدك على قلبي من إنتي مثابرة كده 💖", sub: "قريب جداً على الراحة يا حلوة" },
+  { emoji: "🎀", msg: "الملاك بتكتب في كتاب النجاح 📖✨", sub: "إنتي بتعملي المستحيل وده مش صغير" },
+  { emoji: "🌙", msg: "تعبك مش بيروحش هدر، كل لحظة ذاكرتي فيها بتبني مستقبلك الجميل 💕", sub: "على رأسي إنتي يا أشطر واحدة!" },
+  { emoji: "🍓", msg: "مادة أخيرة بتنتهي! والله إنتي نمبر وان في حياتي وفي الدراسة 🏆", sub: "دلوقتي استني الاحتفال 🎉" },
+  { emoji: "💐", msg: "قلبي معاكي في كل لحظة ذاكرة وكل امتحان 💞", sub: "إنتي مش لوحدك أبداً!" }
+];
+
+const done = new Set();
+
+function renderExams() {
+  const list = document.getElementById('exam-list');
+  list.innerHTML = '';
+  exams.forEach((exam, i) => {
+    const isDone = done.has(i);
+    const card = document.createElement('div');
+    card.className = 'exam-card' + (isDone ? ' done' : '');
+    card.innerHTML = `
+      <div class="checkbox">
+        <i class="ti ti-check checkbox-icon"></i>
+      </div>
+      <div class="info">
+        <div class="subject">${exam.subject}</div>
+        <span class="date-badge">📅 ${exam.date}</span>
+      </div>
+    `;
+    card.onclick = () => toggleExam(i, card);
+    list.appendChild(card);
+  });
+  updateProgress();
+}
+
+function toggleExam(i, card) {
+  if (done.has(i)) {
+    done.delete(i);
+    card.classList.remove('done');
+  } else {
+    done.add(i);
+    card.classList.add('done');
+    showMotivation(i);
+  }
+  updateProgress();
+}
+
+function updateProgress() {
+  const count = done.size;
+  const total = exams.length;
+  document.getElementById('progress-text').textContent = `${count} / ${total}`;
+  document.getElementById('progress-bar').style.width = `${(count/total)*100}%`;
+  const banner = document.getElementById('done-banner');
+  if (count === total) banner.classList.add('show');
+  else banner.classList.remove('show');
+}
+
+function showMotivation(examIdx) {
+  const pool = motivations.slice(0, 6);
+  const m = pool[Math.floor(Math.random() * pool.length)];
+  document.getElementById('popup-emoji').textContent = m.emoji;
+  document.getElementById('popup-msg').textContent = m.msg;
+  document.getElementById('popup-sub').textContent = m.sub;
+  document.getElementById('popup').classList.add('show');
+}
+
+function closePopup() {
+  document.getElementById('popup').classList.remove('show');
+}
+
+renderExams();
+</script>
